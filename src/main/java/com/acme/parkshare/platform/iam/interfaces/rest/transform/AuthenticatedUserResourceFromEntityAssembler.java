@@ -1,6 +1,7 @@
 package com.acme.parkshare.platform.iam.interfaces.rest.transform;
 
 import com.acme.parkshare.platform.iam.domain.model.aggregates.User;
+import com.acme.parkshare.platform.iam.domain.model.entities.Role;
 import com.acme.parkshare.platform.iam.interfaces.rest.resources.AuthenticatedUserResource;
 
 /**
@@ -15,6 +16,7 @@ public class AuthenticatedUserResourceFromEntityAssembler {
      * @return resource used by the authentication endpoint response
      */
     public static AuthenticatedUserResource toResourceFromEntity(User user, String token) {
-        return new AuthenticatedUserResource(user.getId(), user.getUsername(), token);
+        var roles = user.getRoles().stream().map(Role::getStringName).toList();
+        return new AuthenticatedUserResource(user.getId(), user.getUsername(), token, roles, user.getProfileId());
     }
 }

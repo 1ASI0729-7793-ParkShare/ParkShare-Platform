@@ -17,6 +17,7 @@ public class User {
     private String username;
     private String password;
     private Set<Role> roles;
+    private Long profileId;
 
     private User() {
         this.roles = new HashSet<>();
@@ -61,6 +62,18 @@ public class User {
      * @param role the role to add
      * @return the user with the added role
      */
+    public static User reconstitute(Long id, String username, String password, Set<Role> roles, Long profileId) {
+        var user = reconstitute(id, username, password, roles);
+        user.profileId = profileId;
+        return user;
+    }
+
+    /** Links this account with its profile (driver/owner data) in the profile context. */
+    public User assignProfile(Long profileId) {
+        this.profileId = profileId;
+        return this;
+    }
+
     public User addRole(Role role) {
         this.roles.add(java.util.Objects.requireNonNull(role, "Role must not be null"));
         return this;

@@ -19,6 +19,9 @@ public record UserResource(
     String username,
 
     @Schema(description = "User assigned roles", example = "[\"ROLE_DRIVER\"]")
-    List<String> roles
+    List<String> roles,
+
+    @Schema(description = "Profile (driver/owner data) linked to the account", example = "1")
+    Long profileId
 ) {
 }

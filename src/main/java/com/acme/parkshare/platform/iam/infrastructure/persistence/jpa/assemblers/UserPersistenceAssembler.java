@@ -20,7 +20,7 @@ public final class UserPersistenceAssembler {
                 : entity.getRoles().stream()
                 .map(RolePersistenceAssembler::toDomainFromPersistence)
                 .collect(java.util.stream.Collectors.toSet());
-        return User.reconstitute(entity.getId(), entity.getUsername(), entity.getPassword(), roles);
+        return User.reconstitute(entity.getId(), entity.getUsername(), entity.getPassword(), roles, entity.getProfileId());
     }
 
     public static UserPersistenceEntity toPersistenceFromDomain(User user) {
@@ -33,6 +33,7 @@ public final class UserPersistenceAssembler {
         }
         entity.setUsername(user.getUsername());
         entity.setPassword(user.getPassword());
+        entity.setProfileId(user.getProfileId());
         entity.setRoles(user.getRoles() == null
                 ? new HashSet<>()
                 : user.getRoles().stream()
