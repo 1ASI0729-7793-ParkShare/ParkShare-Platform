@@ -1,6 +1,7 @@
 package com.acme.parkshare.platform.iam.application.internal.commandservices;
 
 import com.acme.parkshare.platform.iam.application.commandservices.UserCommandService;
+import com.acme.parkshare.platform.iam.application.internal.outboundservices.acl.ExternalProfileService;
 import com.acme.parkshare.platform.iam.application.internal.outboundservices.hashing.HashingService;
 import com.acme.parkshare.platform.iam.application.internal.outboundservices.tokens.TokenService;
 import com.acme.parkshare.platform.iam.domain.model.aggregates.User;
@@ -25,16 +26,19 @@ public class UserCommandServiceImpl implements UserCommandService {
     private final HashingService hashingService;
     private final TokenService tokenService;
     private final RoleRepository roleRepository;
+    private final ExternalProfileService externalProfileService;
 
     public UserCommandServiceImpl(
             UserRepository userRepository,
             HashingService hashingService,
             TokenService tokenService,
-            RoleRepository roleRepository) {
+            RoleRepository roleRepository,
+            ExternalProfileService externalProfileService) {
         this.userRepository = userRepository;
         this.hashingService = hashingService;
         this.tokenService = tokenService;
         this.roleRepository = roleRepository;
+        this.externalProfileService = externalProfileService;
     }
 
     @Override
@@ -46,8 +50,16 @@ public class UserCommandServiceImpl implements UserCommandService {
         if (!hashingService.matches(command.password(), user.get().getPassword())) {
             return Result.failure(new ApplicationError("INVALID_CREDENTIALS", "Invalid username or password"));
         }
-        var token = tokenService.generateToken(user.get().getUsername());
-        return Result.success(ImmutablePair.of(user.get(), token));
+        var account = user.get();
+        if (account.getProfileId() == null) {
+            // Account created before profiles were linked: give it its own profile now.
+            var profileId = externalProfileService.createProfileFor(account.getUsername());
+            if (profileId.isPresent()) {
+                account = userRepository.save(account.assignProfile(profileId.get()));
+            }
+        }
+        var token = tokenService.generateToken(account.getUsername());
+        return Result.success(ImmutablePair.of(account, token));
     }
 
     @Override
@@ -75,7 +87,13 @@ public class UserCommandServiceImpl implements UserCommandService {
                 .map(java.util.Optional::get)
                 .toList();
 
+        var profileId = externalProfileService.createProfileFor(command.username());
+        if (profileId.isEmpty()) {
+            return Result.failure(ApplicationError.validationError("profile", "The user profile could not be created"));
+        }
+
         var user = new User(command.username(), hashingService.encode(command.password()), resolvedRoles);
+        user.assignProfile(profileId.get());
         try {
             return Result.success(userRepository.save(user));
         } catch (DataIntegrityViolationException exception) {

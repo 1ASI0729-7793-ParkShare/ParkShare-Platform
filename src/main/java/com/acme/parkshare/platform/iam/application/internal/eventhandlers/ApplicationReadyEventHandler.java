@@ -5,6 +5,7 @@ import com.acme.parkshare.platform.iam.application.commands.SeedRolesCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
@@ -27,6 +28,7 @@ public class ApplicationReadyEventHandler {
      * @param event Spring Boot readiness event
      */
     @EventListener
+    @Order(1)
     public void on(ApplicationReadyEvent event) {
         var applicationName = event.getApplicationContext().getId();
         log.info("Starting to verify if roles seeding is needed for {} at {}", applicationName, currentTimestamp());
