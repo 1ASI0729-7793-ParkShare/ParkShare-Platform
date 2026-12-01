@@ -58,6 +58,9 @@ public class UserCommandServiceImpl implements UserCommandService {
                 account = userRepository.save(account.assignProfile(profileId.get()));
             }
         }
+        if (account.getProfileId() != null) {
+            externalProfileService.ensureDocuments(account.getProfileId());
+        }
         var token = tokenService.generateToken(account.getUsername());
         return Result.success(ImmutablePair.of(account, token));
     }

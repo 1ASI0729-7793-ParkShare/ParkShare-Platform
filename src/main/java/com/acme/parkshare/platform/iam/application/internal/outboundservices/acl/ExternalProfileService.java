@@ -15,4 +15,12 @@ public interface ExternalProfileService {
      * @return the id of the created profile, or empty when it could not be created
      */
     Optional<Long> createProfileFor(String fullName);
+
+    /**
+     * Makes sure the profile has its identity documents (national id, driver license and
+     * vehicle registration) so the user can upload them. Does nothing when they already exist.
+     *
+     * @param profileId profile to check
+     */
+    void ensureDocuments(Long profileId);
 }
