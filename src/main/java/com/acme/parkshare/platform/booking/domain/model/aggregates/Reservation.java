@@ -111,7 +111,10 @@ public final class Reservation extends AbstractDomainAggregateRoot {
     }
 
     public Reservation finish(Instant now) {
-        BigDecimal cost = hourlyRate.multiply(BigDecimal.valueOf(plannedHours));
+        // Charged per hour or fraction: the first hour is always paid in full.
+        long seconds = startedAt == null ? 0 : Math.max(0, java.time.Duration.between(startedAt, now).getSeconds());
+        long hoursCharged = Math.max(1, (seconds + 3599) / 3600);
+        BigDecimal cost = hourlyRate.multiply(BigDecimal.valueOf(hoursCharged));
         return new Reservation(id, parkingListingId, ownerId, driverId,
                 driverName, vehiclePlate, vehicleModel, spaceName, spaceAddress,
                 hourlyRate, plannedEntry, plannedHours, "completed",
