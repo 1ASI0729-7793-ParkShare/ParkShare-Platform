@@ -65,6 +65,9 @@ public class ParkingListingJpaEntity {
     @Column(name = "availability_periods", columnDefinition = "TEXT")
     private String availabilityPeriods;
 
+    @Column(name = "capacity")
+    private Integer capacity;
+
     protected ParkingListingJpaEntity() {}
 
     public ParkingListingJpaEntity(Long id, Long ownerId, String name, String address, String district,
@@ -72,7 +75,7 @@ public class ParkingListingJpaEntity {
                                    String availability, Double latitude, Double longitude,
                                    Instant createdAt, Instant updatedAt,
                                    String features, String photos, String publicationStatus,
-                                   String availabilityPeriods) {
+                                   String availabilityPeriods, Integer capacity) {
         this.id = id;
         this.ownerId = ownerId;
         this.name = name;
@@ -91,6 +94,7 @@ public class ParkingListingJpaEntity {
         this.photos = photos;
         this.publicationStatus = publicationStatus;
         this.availabilityPeriods = availabilityPeriods;
+        this.capacity = capacity;
     }
 
     public Long getId() { return id; }
@@ -111,4 +115,5 @@ public class ParkingListingJpaEntity {
     public String getPhotos() { return photos; }
     public String getPublicationStatus() { return publicationStatus; }
     public String getAvailabilityPeriods() { return availabilityPeriods; }
+    public Integer getCapacity() { return capacity; }
 }

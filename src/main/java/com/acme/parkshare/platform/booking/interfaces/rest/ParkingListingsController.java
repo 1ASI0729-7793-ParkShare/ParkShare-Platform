@@ -4,7 +4,9 @@ import com.acme.parkshare.platform.booking.application.commandservices.ParkingLi
 import com.acme.parkshare.platform.booking.application.commandservices.ParkingListingCommandService;
 import com.acme.parkshare.platform.booking.application.queries.GetAllParkingListingsQuery;
 import com.acme.parkshare.platform.booking.application.queries.GetParkingListingByIdQuery;
+import com.acme.parkshare.platform.booking.application.queries.GetAllReservationsQuery;
 import com.acme.parkshare.platform.booking.application.queryservices.ParkingListingQueryService;
+import com.acme.parkshare.platform.booking.application.queryservices.ReservationQueryService;
 import com.acme.parkshare.platform.booking.domain.model.aggregates.ParkingListing;
 import com.acme.parkshare.platform.booking.interfaces.rest.resources.CreateParkingListingResource;
 import com.acme.parkshare.platform.booking.interfaces.rest.resources.ParkingListingResource;
@@ -39,11 +41,27 @@ public class ParkingListingsController {
 
     private final ParkingListingCommandService commandService;
     private final ParkingListingQueryService queryService;
+    private final ReservationQueryService reservationQueryService;
 
     public ParkingListingsController(ParkingListingCommandService commandService,
-                                     ParkingListingQueryService queryService) {
+                                     ParkingListingQueryService queryService,
+                                     ReservationQueryService reservationQueryService) {
         this.commandService = commandService;
         this.queryService = queryService;
+        this.reservationQueryService = reservationQueryService;
+    }
+
+    /** Active (requested, confirmed or in-use) reservations per listing: they occupy a space. */
+    private Map<Long, Long> activeReservations() {
+        return reservationQueryService.handle(new GetAllReservationsQuery()).stream()
+                .filter(reservation -> reservation.isActive())
+                .collect(java.util.stream.Collectors.groupingBy(
+                        reservation -> reservation.getParkingListingId(),
+                        java.util.stream.Collectors.counting()));
+    }
+
+    private ParkingListingResource toResource(ParkingListing listing, Map<Long, Long> active) {
+        return ParkingListingResourceMapper.toResource(listing, active.getOrDefault(listing.getId(), 0L));
     }
 
     @PostMapping
@@ -58,7 +76,7 @@ public class ParkingListingsController {
         return switch (result) {
             case Result.Success<ParkingListing, ParkingListingCommandFailure> s ->
                     ResponseEntity.created(URI.create("/api/v1/parking-listings/" + s.value().getId()))
-                            .body(ParkingListingResourceMapper.toResource(s.value()));
+                            .body(toResource(s.value(), activeReservations()));
             case Result.Failure<ParkingListing, ParkingListingCommandFailure> f ->
                     ResponseEntity.badRequest().build();
         };
@@ -68,10 +86,11 @@ public class ParkingListingsController {
     @Operation(summary = "Get all parking listings")
     @ApiResponse(responseCode = "200", description = "Parking listings retrieved")
     public ResponseEntity<List<ParkingListingResource>> getAll(@RequestParam(required = false) Long ownerId) {
+        var active = activeReservations();
         var listings = queryService.handle(new GetAllParkingListingsQuery())
                 .stream()
                 .filter(listing -> ownerId == null || ownerId.equals(listing.getOwnerId()))
-                .map(ParkingListingResourceMapper::toResource).toList();
+                .map(listing -> toResource(listing, active)).toList();
         return ResponseEntity.ok(listings);
     }
 
@@ -83,7 +102,7 @@ public class ParkingListingsController {
     })
     public ResponseEntity<ParkingListingResource> getById(@PathVariable Long id) {
         return queryService.handle(new GetParkingListingByIdQuery(id))
-                .map(ParkingListingResourceMapper::toResource)
+                .map(listing -> toResource(listing, activeReservations()))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -101,7 +120,7 @@ public class ParkingListingsController {
         if (existing.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        var current = ParkingListingResourceMapper.toResource(existing.get());
+        var current = toResource(existing.get(), activeReservations());
         var merged = new HashMap<String, Object>();
         merged.put("name", current.name());
         merged.put("address", current.address());
@@ -115,6 +134,7 @@ public class ParkingListingsController {
         merged.put("photos", current.photos());
         merged.put("publicationStatus", current.publicationStatus());
         merged.put("availabilityPeriods", current.availabilityPeriods());
+        merged.put("capacity", current.capacity());
         merged.putAll(changes);
         UpdateParkingListingResource resource;
         try {
@@ -125,7 +145,7 @@ public class ParkingListingsController {
         var result = commandService.handle(UpdateParkingListingCommandMapper.toCommand(id, resource));
         return switch (result) {
             case Result.Success<ParkingListing, ParkingListingCommandFailure> s ->
-                    ResponseEntity.ok(ParkingListingResourceMapper.toResource(s.value()));
+                    ResponseEntity.ok(toResource(s.value(), activeReservations()));
             case Result.Failure<ParkingListing, ParkingListingCommandFailure> f ->
                     switch (f.error()) {
                         case ParkingListingCommandFailure.NotFound x -> ResponseEntity.notFound().build();
@@ -147,7 +167,7 @@ public class ParkingListingsController {
         var result = commandService.handle(command);
         return switch (result) {
             case Result.Success<ParkingListing, ParkingListingCommandFailure> s ->
-                    ResponseEntity.ok(ParkingListingResourceMapper.toResource(s.value()));
+                    ResponseEntity.ok(toResource(s.value(), activeReservations()));
             case Result.Failure<ParkingListing, ParkingListingCommandFailure> f ->
                     switch (f.error()) {
                         case ParkingListingCommandFailure.NotFound x -> ResponseEntity.notFound().build();

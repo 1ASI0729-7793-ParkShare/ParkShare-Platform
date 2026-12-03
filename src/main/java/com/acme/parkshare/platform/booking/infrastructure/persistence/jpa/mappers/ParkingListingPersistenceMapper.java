@@ -15,7 +15,7 @@ public class ParkingListingPersistenceMapper {
                 listing.getAvailability(), listing.getLatitude(), listing.getLongitude(),
                 listing.getCreatedAt(), listing.getUpdatedAt(),
                 listing.getFeatures(), listing.getPhotos(), listing.getPublicationStatus(),
-                listing.getAvailabilityPeriods()
+                listing.getAvailabilityPeriods(), listing.getCapacity()
         );
     }
 
@@ -25,7 +25,8 @@ public class ParkingListingPersistenceMapper {
                 e.getHourlyRate(), e.isCovered(), e.getRating(), e.getReviewCount(),
                 e.getAvailability(), e.getLatitude(), e.getLongitude(),
                 e.getCreatedAt(), e.getUpdatedAt(),
-                e.getFeatures(), e.getPhotos(), e.getPublicationStatus(), e.getAvailabilityPeriods()
+                e.getFeatures(), e.getPhotos(), e.getPublicationStatus(), e.getAvailabilityPeriods(),
+                e.getCapacity()
         );
     }
 }

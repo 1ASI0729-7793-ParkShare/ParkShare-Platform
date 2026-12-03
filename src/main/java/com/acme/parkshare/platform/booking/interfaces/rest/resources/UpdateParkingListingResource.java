@@ -1,5 +1,7 @@
 package com.acme.parkshare.platform.booking.interfaces.rest.resources;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -18,5 +20,6 @@ public record UpdateParkingListingResource(
         List<String> features,
         List<String> photos,
         String publicationStatus,
-        List<ListingAvailabilityPeriodResource> availabilityPeriods
+        List<ListingAvailabilityPeriodResource> availabilityPeriods,
+        @Min(1) @Max(50) Integer capacity
 ) {}

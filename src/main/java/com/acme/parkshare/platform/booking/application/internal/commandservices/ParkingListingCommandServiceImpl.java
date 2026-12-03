@@ -40,7 +40,8 @@ public class ParkingListingCommandServiceImpl implements ParkingListingCommandSe
                 command.features(),
                 command.photos(),
                 command.publicationStatus(),
-                command.availabilityPeriods()
+                command.availabilityPeriods(),
+                command.capacity()
         );
         return Result.success(repository.save(listing));
     }
@@ -70,7 +71,8 @@ public class ParkingListingCommandServiceImpl implements ParkingListingCommandSe
                 command.features() != null ? command.features() : current.getFeatures(),
                 command.photos() != null ? command.photos() : current.getPhotos(),
                 command.publicationStatus() != null ? command.publicationStatus() : current.getPublicationStatus(),
-                command.availabilityPeriods() != null ? command.availabilityPeriods() : current.getAvailabilityPeriods()
+                command.availabilityPeriods() != null ? command.availabilityPeriods() : current.getAvailabilityPeriods(),
+                command.capacity() != null ? command.capacity() : current.getCapacity()
         );
         return Result.success(repository.save(updated));
     }

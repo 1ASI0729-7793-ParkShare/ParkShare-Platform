@@ -56,7 +56,12 @@ public class ReservationsController {
                     ResponseEntity.created(URI.create("/api/v1/bookings/" + s.value().getId()))
                             .body(ReservationResourceMapper.toResource(s.value()));
             case Result.Failure<Reservation, ReservationCommandFailure> f ->
-                    ResponseEntity.badRequest().build();
+                    switch (f.error()) {
+                        case ReservationCommandFailure.NoSpacesAvailable x ->
+                                ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).build();
+                        case ReservationCommandFailure.NotFound x -> ResponseEntity.notFound().build();
+                        case ReservationCommandFailure.InvalidStatus x -> ResponseEntity.badRequest().build();
+                    };
         };
     }
 
@@ -100,6 +105,8 @@ public class ReservationsController {
                     switch (f.error()) {
                         case ReservationCommandFailure.NotFound x -> ResponseEntity.notFound().build();
                         case ReservationCommandFailure.InvalidStatus x -> ResponseEntity.badRequest().build();
+                        case ReservationCommandFailure.NoSpacesAvailable x ->
+                                ResponseEntity.status(org.springframework.http.HttpStatus.CONFLICT).build();
                     };
         };
     }

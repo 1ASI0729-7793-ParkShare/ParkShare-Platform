@@ -59,7 +59,7 @@ public final class Reservation extends AbstractDomainAggregateRoot {
                                      Instant plannedEntry, int plannedHours, Instant now) {
         var reservation = new Reservation(null, parkingListingId, ownerId, driverId,
                 driverName, vehiclePlate, vehicleModel, spaceName, spaceAddress,
-                hourlyRate, plannedEntry, plannedHours, "requested",
+                hourlyRate, plannedEntry, plannedHours, "confirmed",
                 null, null, null, now, now);
         reservation.registerEvent(new ReservationCreatedEvent(driverId, parkingListingId, now));
         return reservation;
@@ -90,6 +90,17 @@ public final class Reservation extends AbstractDomainAggregateRoot {
                 driverName, vehiclePlate, vehicleModel, spaceName, spaceAddress,
                 hourlyRate, plannedEntry, plannedHours, "rejected",
                 startedAt, endedAt, totalCost, createdAt, now);
+    }
+
+    public Reservation cancel(Instant now) {
+        return new Reservation(id, parkingListingId, ownerId, driverId,
+                driverName, vehiclePlate, vehicleModel, spaceName, spaceAddress,
+                hourlyRate, plannedEntry, plannedHours, "cancelled",
+                startedAt, endedAt, totalCost, createdAt, now);
+    }
+
+    public boolean isActive() {
+        return "requested".equals(status) || "confirmed".equals(status) || "in-use".equals(status);
     }
 
     public Reservation start(Instant now) {

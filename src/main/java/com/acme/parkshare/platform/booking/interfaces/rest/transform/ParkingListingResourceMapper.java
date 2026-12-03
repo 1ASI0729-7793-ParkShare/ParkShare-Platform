@@ -12,7 +12,7 @@ import java.util.List;
 public class ParkingListingResourceMapper {
     private ParkingListingResourceMapper() {}
 
-    public static ParkingListingResource toResource(ParkingListing listing) {
+    public static ParkingListingResource toResource(ParkingListing listing, long activeReservations) {
         return new ParkingListingResource(
                 listing.getId(), listing.getOwnerId(), listing.getName(),
                 listing.getAddress(), listing.getDistrict(), listing.getHourlyRate(),
@@ -23,7 +23,9 @@ public class ParkingListingResourceMapper {
                 JsonText.toStrings(listing.getPhotos()),
                 listing.getPublicationStatus(),
                 JsonText.toList(listing.getAvailabilityPeriods(),
-                        new TypeReference<List<ListingAvailabilityPeriodResource>>() {})
+                        new TypeReference<List<ListingAvailabilityPeriodResource>>() {}),
+                listing.getCapacity(),
+                (int) Math.max(0, listing.getCapacity() - activeReservations)
         );
     }
 }

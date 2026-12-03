@@ -22,5 +22,7 @@ public record ParkingListingResource(
         List<String> features,
         List<String> photos,
         String publicationStatus,
-        List<ListingAvailabilityPeriodResource> availabilityPeriods
+        List<ListingAvailabilityPeriodResource> availabilityPeriods,
+        int capacity,
+        int availableSpaces
 ) {}

@@ -8,4 +8,5 @@ import java.util.List;
 public interface ReservationJpaRepository extends JpaRepository<ReservationJpaEntity, Long> {
     List<ReservationJpaEntity> findAllByOwnerId(Long ownerId);
     List<ReservationJpaEntity> findAllByDriverId(Long driverId);
+    long countByParkingListingIdAndStatusIn(Long parkingListingId, java.util.Collection<String> statuses);
 }

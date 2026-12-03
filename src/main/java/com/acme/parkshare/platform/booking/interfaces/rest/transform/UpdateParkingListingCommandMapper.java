@@ -14,7 +14,8 @@ public class UpdateParkingListingCommandMapper {
                 resource.hourlyRate(), resource.covered(), resource.availability(),
                 resource.latitude(), resource.longitude(),
                 JsonText.toJson(resource.features()), JsonText.toJson(resource.photos()),
-                resource.publicationStatus(), JsonText.toJson(resource.availabilityPeriods())
+                resource.publicationStatus(), JsonText.toJson(resource.availabilityPeriods()),
+                resource.capacity()
         );
     }
 }

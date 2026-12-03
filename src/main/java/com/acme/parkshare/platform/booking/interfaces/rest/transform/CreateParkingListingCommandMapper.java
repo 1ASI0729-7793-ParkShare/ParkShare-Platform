@@ -13,7 +13,8 @@ public class CreateParkingListingCommandMapper {
                 resource.ownerId(), resource.name(), resource.address(), resource.district(),
                 resource.hourlyRate(), resource.covered(), resource.latitude(), resource.longitude(),
                 JsonText.toJson(resource.features()), JsonText.toJson(resource.photos()),
-                resource.publicationStatus(), JsonText.toJson(resource.availabilityPeriods())
+                resource.publicationStatus(), JsonText.toJson(resource.availabilityPeriods()),
+                resource.capacity()
         );
     }
 }

@@ -8,6 +8,8 @@ import java.time.Instant;
 
 public final class ParkingListing extends AbstractDomainAggregateRoot {
 
+    public static final int DEFAULT_CAPACITY = 3;
+
     private final Long id;
     private final Long ownerId;
     private final String name;
@@ -30,13 +32,14 @@ public final class ParkingListing extends AbstractDomainAggregateRoot {
     private final String publicationStatus;
     /** JSON array of {dayOfWeek,startTime,endTime}. */
     private final String availabilityPeriods;
+    private final int capacity;
 
     private ParkingListing(Long id, Long ownerId, String name, String address, String district,
                            BigDecimal hourlyRate, boolean covered, BigDecimal rating, int reviewCount,
                            String availability, Double latitude, Double longitude,
                            Instant createdAt, Instant updatedAt,
                            String features, String photos, String publicationStatus,
-                           String availabilityPeriods) {
+                           String availabilityPeriods, Integer capacity) {
         this.id = id;
         this.ownerId = ownerId;
         this.name = name;
@@ -55,16 +58,17 @@ public final class ParkingListing extends AbstractDomainAggregateRoot {
         this.photos = photos == null ? "[]" : photos;
         this.publicationStatus = publicationStatus == null ? "published" : publicationStatus;
         this.availabilityPeriods = availabilityPeriods == null ? "[]" : availabilityPeriods;
+        this.capacity = capacity == null || capacity < 1 ? DEFAULT_CAPACITY : capacity;
     }
 
     public static ParkingListing create(Long ownerId, String name, String address, String district,
                                         BigDecimal hourlyRate, boolean covered,
                                         Double latitude, Double longitude, Instant now,
                                         String features, String photos, String publicationStatus,
-                                        String availabilityPeriods) {
+                                        String availabilityPeriods, Integer capacity) {
         var listing = new ParkingListing(null, ownerId, name, address, district,
                 hourlyRate, covered, BigDecimal.ZERO, 0, "available",
-                latitude, longitude, now, now, features, photos, publicationStatus, availabilityPeriods);
+                latitude, longitude, now, now, features, photos, publicationStatus, availabilityPeriods, capacity);
         listing.registerEvent(new ParkingListingCreatedEvent(ownerId, now));
         return listing;
     }
@@ -75,12 +79,12 @@ public final class ParkingListing extends AbstractDomainAggregateRoot {
                                            Double latitude, Double longitude,
                                            Instant createdAt, Instant updatedAt,
                                            String features, String photos, String publicationStatus,
-                                           String availabilityPeriods) {
+                                           String availabilityPeriods, Integer capacity) {
         if (id == null || id <= 0) throw new IllegalArgumentException("Invalid id");
         return new ParkingListing(id, ownerId, name, address, district,
                 hourlyRate, covered, rating, reviewCount, availability,
                 latitude, longitude, createdAt, updatedAt, features, photos, publicationStatus,
-                availabilityPeriods);
+                availabilityPeriods, capacity);
     }
 
     /**
@@ -94,7 +98,7 @@ public final class ParkingListing extends AbstractDomainAggregateRoot {
                 .divide(BigDecimal.valueOf(newCount), 2, java.math.RoundingMode.HALF_UP);
         return new ParkingListing(id, ownerId, name, address, district, hourlyRate, covered, newRating,
                 newCount, availability, latitude, longitude, createdAt, now,
-                features, photos, publicationStatus, availabilityPeriods);
+                features, photos, publicationStatus, availabilityPeriods, capacity);
     }
 
     public Long getId() { return id; }
@@ -115,4 +119,5 @@ public final class ParkingListing extends AbstractDomainAggregateRoot {
     public String getPhotos() { return photos; }
     public String getPublicationStatus() { return publicationStatus; }
     public String getAvailabilityPeriods() { return availabilityPeriods; }
+    public int getCapacity() { return capacity; }
 }

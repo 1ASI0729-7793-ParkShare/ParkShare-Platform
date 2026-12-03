@@ -18,5 +18,6 @@ public record CreateParkingListingCommand(
         String features,
         String photos,
         String publicationStatus,
-        String availabilityPeriods
+        String availabilityPeriods,
+        Integer capacity
 ) {}

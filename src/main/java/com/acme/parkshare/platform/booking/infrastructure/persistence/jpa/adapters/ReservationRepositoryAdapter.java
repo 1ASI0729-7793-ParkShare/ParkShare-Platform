@@ -45,4 +45,10 @@ public class ReservationRepositoryAdapter implements ReservationRepository {
     public List<Reservation> findAllByDriverId(Long driverId) {
         return jpaRepository.findAllByDriverId(driverId).stream().map(mapper::toDomain).toList();
     }
+
+    @Override
+    public long countActiveByParkingListingId(Long parkingListingId) {
+        return jpaRepository.countByParkingListingIdAndStatusIn(parkingListingId,
+                List.of("requested", "confirmed", "in-use"));
+    }
 }

@@ -11,4 +11,5 @@ public interface ReservationRepository {
     List<Reservation> findAll();
     List<Reservation> findAllByOwnerId(Long ownerId);
     List<Reservation> findAllByDriverId(Long driverId);
+    long countActiveByParkingListingId(Long parkingListingId);
 }

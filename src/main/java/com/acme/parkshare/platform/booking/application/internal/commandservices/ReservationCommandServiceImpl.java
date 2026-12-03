@@ -5,6 +5,7 @@ import com.acme.parkshare.platform.booking.application.commandservices.Reservati
 import com.acme.parkshare.platform.booking.application.commands.CreateReservationCommand;
 import com.acme.parkshare.platform.booking.application.commands.UpdateReservationStatusCommand;
 import com.acme.parkshare.platform.booking.domain.model.aggregates.Reservation;
+import com.acme.parkshare.platform.booking.domain.repositories.ParkingListingRepository;
 import com.acme.parkshare.platform.booking.domain.repositories.ReservationRepository;
 import com.acme.parkshare.platform.shared.application.result.Result;
 import org.springframework.context.ApplicationEventPublisher;
@@ -20,18 +21,28 @@ import java.time.Instant;
 public class ReservationCommandServiceImpl implements ReservationCommandService {
 
     private final ReservationRepository repository;
+    private final ParkingListingRepository listingRepository;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
 
-    public ReservationCommandServiceImpl(ReservationRepository repository, Clock clock,
+    public ReservationCommandServiceImpl(ReservationRepository repository,
+                                         ParkingListingRepository listingRepository, Clock clock,
                                          ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
+        this.listingRepository = listingRepository;
         this.clock = clock;
         this.eventPublisher = eventPublisher;
     }
 
     @Override
     public Result<Reservation, ReservationCommandFailure> handle(CreateReservationCommand command) {
+        var listing = listingRepository.findById(command.parkingListingId());
+        if (listing.isEmpty()) {
+            return Result.failure(new ReservationCommandFailure.NotFound());
+        }
+        if (repository.countActiveByParkingListingId(command.parkingListingId()) >= listing.get().getCapacity()) {
+            return Result.failure(new ReservationCommandFailure.NoSpacesAvailable());
+        }
         var reservation = Reservation.create(
                 command.parkingListingId(),
                 command.ownerId(),
@@ -57,9 +68,14 @@ public class ReservationCommandServiceImpl implements ReservationCommandService 
         }
         var current = existing.get();
         Instant now = Instant.now(clock);
+        if ("cancelled".equals(command.newStatus())
+                && !("requested".equals(current.getStatus()) || "confirmed".equals(current.getStatus()))) {
+            return Result.failure(new ReservationCommandFailure.InvalidStatus(
+                    "Only a reservation that has not started can be cancelled"));
+        }
         Reservation updated = switch (command.newStatus()) {
             case "confirmed" -> current.confirm(now);
-            case "rejected" -> current.reject(now);
+            case "cancelled" -> current.cancel(now);
             case "in-use" -> current.start(now);
             case "completed" -> current.finish(now);
             default -> null;
